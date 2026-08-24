@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>🌟 Regalo #8 — Reach for the Stars (Hard Mode)</title>
+<style>
+  :root{
+    --neon-cyan:#00f0ff;
+    --neon-pink:#ff2bd6;
+    --neon-gold:#ffd24a;
+    --neon-purple:#9b5cff;
+    --neon-red:#ff3366;
+    --bg-deep:#05020f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+  html,body{
+    height:100%;
+    background:radial-gradient(ellipse at top, #1a0636 0%, #05020f 55%, #000 100%);
+    font-family:'Courier New', monospace;
+    color:#fff;
+    overflow:hidden;
+  }
+  #wrap{
+    position:relative;
+    width:100vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  canvas{
+    display:block;
+    background:transparent;
+    image-rendering:pixelated;
+    touch-action:none;
+  }
+  /* HUD */
+  #hud{
+    position:absolute;
+    top:12px;left:12px;right:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    pointer-events:none;
+    z-index:5;
+    font-size:14px;
+    letter-spacing:1px;
+    text-shadow:0 0 8px var(--neon-cyan), 0 0 2px #000;
+  }
+  .hud-box{
+    background:rgba(0,0,0,.45);
+    border:1px solid rgba(0,240,255,.5);
+    border-radius:8px;
+    padding:8px 12px;
+    box-shadow:0 0 12px rgba(0,240,255,.35) inset, 0 0 10px rgba(0,240,255,.25);
+    backdrop-filter:blur(4px);
+  }
+  #dreams .val{color:var(--neon-gold);text-shadow:0 0 8px var(--neon-gold)}
+  #lives .val{color:var(--neon-pink);text-shadow:0 0 8px var(--neon-pink)}
+  #level .val{color:var(--neon-purple);text-shadow:0 0 8px var(--neon-purple)}
+  #title-bar{
+    position:absolute;
+    top:12px;left:50%;transform:translateX(-50%);
+    font-size:12px;
+    color:var(--neon-cyan);
+    text-shadow:0 0 8px var(--neon-cyan);
+    letter-spacing:3px;
+    pointer-events:none;
+    z-index:5;
+  }
+  /* Pantalla inicio */
+  #start-screen, #gameover-screen{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px;
+    background:radial-gradient(ellipse at center, rgba(20,0,60,.85) 0%, rgba(0,0,0,.95) 80%);
+    z-index:10;
+    animation:fadeIn .6s ease;
+  }
+  #start-screen h1, #gameover-screen h1{
+    font-size:clamp(28px,6vw,52px);
+    background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink),var(--neon-gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 14px rgba(255,43,214,.6));
+    margin-bottom:14px;
+    letter-spacing:2px;
+  }
+  #start-screen p, #gameover-screen p{
+    max-width:520px;
+    font-size:14px;
+    line-height:1.6;
+    color:#cfd8ff;
+    margin-bottom:18px;
+  }
+  .difficulty-badge{
+    display:inline-block;
+    background:linear-gradient(135deg, var(--neon-red), var(--neon-pink));
+    color:#fff;
+    padding:6px 16px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:bold;
+    letter-spacing:2px;
+    margin-bottom:16px;
+    box-shadow:0 0 20px rgba(255,51,102,.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(255,51,102,.6)}
+    50%{transform:scale(1.05);box-shadow:0 0 30px rgba(255,51,102,.9)}
+  }
+  .btn{
+    cursor:pointer;
+    background:transparent;
+    border:2px solid var(--neon-cyan);
+    color:var(--neon-cyan);
+    padding:14px 34px;
+    font-family:inherit;
+    font-size:16px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    border-radius:4px;
+    box-shadow:0 0 16px rgba(0,240,255,.45), inset 0 0 16px rgba(0,240,255,.2);
+    transition:all .25s ease;
+  }
+  .btn:hover,.btn:active{
+    background:var(--neon-cyan);
+    color:#000;
+    box-shadow:0 0 28px var(--neon-cyan), 0 0 60px var(--neon-cyan);
+    transform:scale(1.05);
+  }
+  .btn.gold{
+    border-color:var(--neon-gold);
+    color:var(--neon-gold);
+    box-shadow:0 0 16px rgba(255,210,74,.5), inset 0 0 16px rgba(255,210,74,.2);
+  }
+  .btn.gold:hover{background:var(--neon-gold);color:#000;box-shadow:0 0 28px var(--neon-gold),0 0 60px var(--neon-gold)}
+  .hint{
+    font-size:12px;color:#8aa;margin-top:14px;letter-spacing:1px;
+  }
+  /* Level up notification */
+  #level-up{
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    font-size:clamp(32px,8vw,64px);
+    color:var(--neon-gold);
+    text-shadow:0 0 20px var(--neon-gold), 0 0 40px var(--neon-gold);
+    letter-spacing:4px;
+    pointer-events:none;
+    z-index:15;
+    opacity:0;
+    transition:opacity .3s;
+  }
+  #level-up.show{
+    opacity:1;
+    animation:levelUpAnim 2s ease-out;
+  }
+  @keyframes levelUpAnim{
+    0%{transform:translate(-50%,-50%) scale(0.5);opacity:0}
+    20%{transform:translate(-50%,-50%) scale(1.2);opacity:1}
+    80%{transform:translate(-50%,-50%) scale(1);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+  }
+  /* Modal Victoria */
+  #victory-modal{
+    position:absolute;inset:0;
+    display:none;
+    align-items:center;justify-content:center;
+    padding:20px;
+    background:radial-gradient(ellipse at center, rgba(40,0,90,.85) 0%, rgba(0,0,0,.92) 80%);
+    backdrop-filter:blur(6px);
+    z-index:20;
+    animation:fadeIn .6s ease;
+  }
+  #victory-modal.show{display:flex}
+  .modal-card{
+    max-width:560px;
+    width:100%;
+    background:linear-gradient(160deg, rgba(20,0,60,.95), rgba(5,0,20,.95));
+    border:2px solid var(--neon-gold);
+    border-radius:14px;
+    padding:30px 28px;
+    box-shadow:0 0 40px rgba(255,210,74,.45), 0 0 80px rgba(155,92,255,.3);
+    animation:popIn .7s cubic-bezier(.2,1.4,.4,1);
+    text-align:center;
+  }
+  .modal-card h2{
+    font-size:clamp(22px,4.5vw,32px);
+    color:var(--neon-gold);
+    text-shadow:0 0 12px var(--neon-gold), 0 0 24px rgba(255,210,74,.5);
+    margin-bottom:18px;
+    letter-spacing:1.5px;
+  }
+  .modal-card .reflection{
+    font-size:14px;
+    line-height:1.75;
+    color:#e8e2ff;
+    text-align:left;
+    margin-bottom:20px;
+    padding:14px 16px;
+    background:rgba(0,0,0,.35);
+    border-left:3px solid var(--neon-gold);
+    border-radius:6px;
+  }
+  .modal-card .verse{
+    font-style:italic;
+    font-size:13px;
+    color:#ffd24a;
+    line-height:1.6;
+    margin-bottom:22px;
+    padding:10px;
+    border-top:1px dashed rgba(255,210,74,.4);
+    border-bottom:1px dashed rgba(255,210,74,.4);
+  }
+  .modal-card .verse cite{display:block;margin-top:6px;font-style:normal;font-size:11px;color:#c9b8ff;letter-spacing:1px}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes popIn{from{opacity:0;transform:scale(.8) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+  /* Decoración de estrellas flotantes detrás del modal */
+  .sparkle{
+    position:absolute;
+    width:4px;height:4px;border-radius:50%;
+    background:var(--neon-gold);
+    box-shadow:0 0 8px var(--neon-gold),0 0 16px var(--neon-gold);
+    animation:twinkle 2s infinite ease-in-out;
+  }
+  @keyframes twinkle{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.3)}}
+
+  @media (max-width:480px){
+    #hud{font-size:12px}
+    .hud-box{padding:6px 10px}
+    .modal-card{padding:22px 18px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="title-bar">★ REACH FOR THE STARS ★</div>
+
+  <div id="hud">
+    <div class="hud-box" id="dreams">SUEÑOS: <span class="val">0</span> / 20</div>
+    <div class="hud-box" id="level">NIVEL: <span class="val">1</span></div>
+    <div class="hud-box" id="lives">VIDAS: <span class="val">♥♥♥</span></div>
+  </div>
+
+  <div id="level-up"></div>
+
+  <!-- Pantalla de inicio -->
+  <div id="start-screen">
+    <h1>Reach for the Stars</h1>
+    <div class="difficulty-badge">⚡ DURO COMO TE GUSTA ⚡</div>
+    <p>
+      Pilotarás tu nave a través del cosmos recolectando <b style="color:var(--neon-gold)">20 Estrellas de Sueños</b>
+      mientras esquivas las <b style="color:var(--neon-purple)">Nubes de Miedo</b>.
+      <br><br>
+      <b style="color:var(--neon-red)">3 Niveles de dificultad creciente</b>
+      <br>
+      Nubes que se mueven, patrones zigzag, velocidad implacable.
+      <br><br>
+      Mueve la nave con <b>← →</b>, <b>A / D</b>, el <b>cursor</b> o tu <b>dedo</b>.
+    </p>
+    <button class="btn gold" id="btn-start">COMENZAR</button>
+    <div class="hint">¿Tienes el coraje de alcanzar las estrellas? ✦</div>
+  </div>
+
+  <!-- Pantalla Game Over -->
+  <div id="gameover-screen" style="display:none">
+    <h1>Los miedos te alcanzaron…</h1>
+    <p>No seas gay, miki. Cada intento es un paso más cerca de tus sueños. Inténtalo de nuevo.</p>
+    <button class="btn" id="btn-retry">REINTENTAR</button>
+  </div>
+
+  <!-- Modal de Victoria -->
+  <div id="victory-modal">
+    <div class="modal-card">
+      <h2>✨ ¡Miki has completado El Regalo de los Sueños! ✨</h2>
+      <div class="reflection">
+        Los sueños no son simples fantasías para evadir la realidad, sino la brújula que Dios puso en tu corazón para marcar el rumbo de tu destino. Ninguna meta grande se alcanza sin coraje, pero tampoco ningún soñador perseverante se queda con las manos vacías. Mantén la mirada en lo alto, incluso cuando la noche parezca más oscura.
+        <br><br>
+        Que jamás permitas que las dudas de otros o el miedo a fallar acierten a apagar tu fuego. Sigue persiguiendo con fe aquello que hace latir fuerte tu corazón.
+      </div>
+      <div class="verse">
+        "Deléitate asimismo en el Señor, y él te concederá las peticiones de tu corazón. Encomienda al Señor tu camino, y confía en él; y él hará."
+        <cite>— Salmos 37:4-5</cite>
+      </div>
+      <button class="btn gold" id="btn-restart">REINICIAR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- SETUP ----------
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('wrap');
+
+  const dreamsEl = document.querySelector('#dreams .val');
+  const livesEl  = document.querySelector('#lives .val');
+  const levelEl  = document.querySelector('#level .val');
+  const levelUpEl = document.getElementById('level-up');
+
+  const startScreen    = document.getElementById('start-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+  const victoryModal   = document.getElementById('victory-modal');
+
+  const btnStart   = document.getElementById('btn-start');
+  const btnRetry   = document.getElementById('btn-retry');
+  const btnRestart = document.getElementById('btn-restart');
+
+  let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize(){
+    W = wrap.clientWidth;
+    H = wrap.clientHeight;
+    canvas.width  = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- GAME STATE ----------
+  const STATE = { MENU:0, PLAYING:1, OVER:2, WIN:3 };
+  let state = STATE.MENU;
+
+  const player = {
+    x: 0, y: 0,
+    w: 46, h: 42,
+    speed: 420,
+    targetX: null,
+    thrusterPhase: 0
+  };
+
+  let stars = [];      // estrellas de fondo (parallax)
+  let dreams = [];     // sueños a recolectar
+  let fears  = [];     // nubes de miedo
+  let particles = [];
+
+  let dreamsCollected = 0;
+  let lives = 3;
+  let spawnTimer = 0;
+  let gameTime = 0;
+  let shakeTime = 0;
+  let flashTime = 0;
+  let currentLevel = 1;
+
+  const DREAMS_TO_WIN = 20;
+  const LEVEL_THRESHOLDS = [0, 7, 14]; // Nivel 1: 0-6, Nivel 2: 7-13, Nivel 3: 14-20
+
+  // ---------- INPUT ----------
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if(['arrowleft','arrowright','arrowup','arrowdown',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+  window.addEventListener('keyup',   e => { keys[e.key.toLowerCase()] = false; });
+
+  // Mouse / Touch
+  function setPointerX(clientX){
+    const rect = canvas.getBoundingClientRect();
+    player.targetX = clientX - rect.left;
+  }
+  canvas.addEventListener('mousemove', e => { if(state===STATE.PLAYING) setPointerX(e.clientX); });
+  canvas.addEventListener('touchmove', e => {
+    if(state===STATE.PLAYING && e.touches[0]){ setPointerX(e.touches[0].clientX); e.preventDefault(); }
+  }, {passive:false});
+  canvas.addEventListener('touchstart', e => {
+    if(state===STATE.PLAYING && e.touches[0]){ setPointerX(e.touches[0].clientX); e.preventDefault(); }
+  }, {passive:false});
+
+  // ---------- BACKGROUND STARS ----------
+  function initBackground(){
+    stars = [];
+    const count = Math.floor((W*H)/4500);
+    for(let i=0;i<count;i++){
+      stars.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        r: Math.random()*1.6 + 0.3,
+        s: Math.random()*40 + 10,
+        tw: Math.random()*Math.PI*2
+      });
+    }
+  }
+
+  function updateBackground(dt){
+    for(const s of stars){
+      s.y += s.s * dt;
+      s.tw += dt*2;
+      if(s.y > H){ s.y = -2; s.x = Math.random()*W; }
+    }
+  }
+
+  function drawBackground(){
+    // Nebula glow - más intenso en niveles altos
+    const intensity = 0.18 + (currentLevel - 1) * 0.08;
+    const g = ctx.createRadialGradient(W*0.5, H*0.3, 50, W*0.5, H*0.3, Math.max(W,H)*0.8);
+    g.addColorStop(0, `rgba(120,40,200,${intensity})`);
+    g.addColorStop(0.5, `rgba(40,10,80,${intensity*0.5})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    for(const s of stars){
+      const a = 0.5 + Math.sin(s.tw)*0.4;
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // ---------- PLAYER ----------
+  function resetPlayer(){
+    player.x = W/2;
+    player.y = H - 80;
+    player.targetX = null;
+  }
+
+  function updatePlayer(dt){
+    let dir = 0;
+    if(keys['arrowleft'] || keys['a']) dir -= 1;
+    if(keys['arrowright']|| keys['d']) dir += 1;
+
+    if(player.targetX !== null){
+      const diff = player.targetX - player.x;
+      const maxStep = player.speed * 1.6 * dt;
+      if(Math.abs(diff) > maxStep) player.x += Math.sign(diff)*maxStep;
+      else player.x = player.targetX;
+    } else {
+      player.x += dir * player.speed * dt;
+    }
+
+    // límites
+    const half = player.w/2;
+    if(player.x < half) player.x = half;
+    if(player.x > W - half) player.x = W - half;
+
+    player.thrusterPhase += dt*20;
+  }
+
+  function drawPlayer(){
+    const x = player.x, y = player.y;
+    ctx.save();
+    ctx.translate(x,y);
+
+    // Propulsor (llama)
+    const flameH = 14 + Math.sin(player.thrusterPhase)*4;
+    const flameGrad = ctx.createLinearGradient(0, 10, 0, 10+flameH);
+    flameGrad.addColorStop(0,'#fff7b0');
+    flameGrad.addColorStop(0.4,'#ffae3a');
+    flameGrad.addColorStop(1,'rgba(255,43,214,0)');
+    ctx.fillStyle = flameGrad;
+    ctx.beginPath();
+    ctx.moveTo(-8, 10);
+    ctx.lineTo(0, 10+flameH);
+    ctx.lineTo(8, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glow
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 18;
+
+    // Cuerpo nave (triángulo)
+    ctx.fillStyle = '#0a0a22';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(20, 12);
+    ctx.lineTo(10, 12);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(-10, 12);
+    ctx.lineTo(-20, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cabina
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#ff2bd6';
+    ctx.fillStyle = '#ff2bd6';
+    ctx.beginPath();
+    ctx.arc(0, -4, 4, 0, Math.PI*2);
+    ctx.fill();
+
+    // Alas detalle
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffd24a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-16, 8); ctx.lineTo(-6, -6);
+    ctx.moveTo( 16, 8); ctx.lineTo( 6, -6);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ---------- DREAMS (estrellas doradas) ----------
+  function spawnDream(){
+    const size = 18 + Math.random()*8;
+    const pattern = Math.random();
+    let dream = {
+      x: Math.random()*(W-40)+20,
+      y: -30,
+      size,
+      baseX: 0,
+      vy: 90 + Math.random()*70 + gameTime*2 + (currentLevel-1)*30,
+      rot: Math.random()*Math.PI*2,
+      vr: (Math.random()-0.5)*2,
+      phase: Math.random()*Math.PI*2,
+      pattern: 'straight'
+    };
+
+    // Patrones de movimiento según nivel
+    if(currentLevel >= 2 && pattern < 0.3){
+      dream.pattern = 'zigzag';
+      dream.amplitude = 40 + Math.random()*30;
+      dream.frequency = 2 + Math.random()*2;
+      dream.baseX = dream.x;
+    } else if(currentLevel >= 3 && pattern < 0.5){
+      dream.pattern = 'sine';
+      dream.amplitude = 60 + Math.random()*40;
+      dream.frequency = 1.5 + Math.random()*1.5;
+      dream.baseX = dream.x;
+    }
+
+    dreams.push(dream);
+  }
+
+  function drawStar(cx, cy, spikes, outer, inner, rot){
+    let x = cx, y = cy;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    for(let i=0;i<spikes*2;i++){
+      const r = (i%2===0) ? outer : inner;
+      const a = rot + i*step;
+      const px = cx + Math.cos(a)*r;
+      const py = cy + Math.sin(a)*r;
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+  }
+
+  function updateDreams(dt){
+    for(let i=dreams.length-1;i>=0;i--){
+      const d = dreams[i];
+      d.y += d.vy*dt;
+      d.rot += d.vr*dt;
+      d.phase += dt*4;
+
+      // Movimiento según patrón
+      if(d.pattern === 'zigzag'){
+        d.x = d.baseX + Math.sin(d.phase * d.frequency) * d.amplitude;
+      } else if(d.pattern === 'sine'){
+        d.x = d.baseX + Math.sin(d.phase * d.frequency) * d.amplitude;
+      }
+
+      // Mantener dentro de los límites
+      if(d.x < d.size) d.x = d.size;
+      if(d.x > W - d.size) d.x = W - d.size;
+
+      // colisión con jugador
+      const dx = d.x - player.x;
+      const dy = d.y - player.y;
+      if(Math.hypot(dx,dy) < d.size*0.9 + 18){
+        dreamsCollected++;
+        dreamsEl.textContent = dreamsCollected;
+        spawnParticles(d.x, d.y, '#ffd24a', 18);
+        dreams.splice(i,1);
+        flashTime = 0.15;
+        
+        // Verificar subida de nivel
+        checkLevelUp();
+        
+        if(dreamsCollected >= DREAMS_TO_WIN){
+          winGame();
+          return;
+        }
+        continue;
+      }
+
+      if(d.y > H + 40) dreams.splice(i,1);
+    }
+  }
+
+  function drawDreams(){
+    for(const d of dreams){
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      const pulse = 1 + Math.sin(d.phase)*0.08;
+      ctx.scale(pulse, pulse);
+
+      // Halo
+      const halo = ctx.createRadialGradient(0,0,2, 0,0, d.size*1.8);
+      halo.addColorStop(0,'rgba(255,210,74,0.55)');
+      halo.addColorStop(1,'rgba(255,210,74,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(-d.size*2,-d.size*2, d.size*4, d.size*4);
+
+      // Estrella
+      ctx.shadowColor = '#ffd24a';
+      ctx.shadowBlur = 18;
+      const grad = ctx.createRadialGradient(0,-d.size*0.3,1, 0,0, d.size);
+      grad.addColorStop(0,'#fffbe0');
+      grad.addColorStop(0.6,'#ffd24a');
+      grad.addColorStop(1,'#b8860b');
+      ctx.fillStyle = grad;
+      drawStar(0,0,5,d.size, d.size*0.45, d.rot);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // ---------- FEARS (nubes oscuras) ----------
+  function spawnFear(){
+    const baseSize = 50 + Math.random()*20;
+    const sizeMultiplier = 1 + (currentLevel - 1) * 0.2; // Más grandes en niveles altos
+    const w = baseSize * sizeMultiplier;
+    const h = (30 + Math.random()*10) * sizeMultiplier;
+    
+    let fear = {
+      x: Math.random()*(W-60)+30,
+      y: -40,
+      w,
+      h,
+      baseX: 0,
+      vy: 110 + Math.random()*60 + gameTime*2.5 + (currentLevel-1)*40,
+      vx: 0,
+      phase: Math.random()*Math.PI*2,
+      wobble: 0,
+      pattern: 'straight'
+    };
+
+    // Patrones de movimiento según nivel
+    const pattern = Math.random();
+    if(currentLevel >= 2 && pattern < 0.4){
+      fear.pattern = 'horizontal';
+      fear.vx = (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random()*80);
+    } else if(currentLevel >= 3 && pattern < 0.6){
+      fear.pattern = 'sine';
+      fear.amplitude = 50 + Math.random()*40;
+      fear.frequency = 1.5 + Math.random()*1.5;
+      fear.baseX = fear.x;
+    }
+
+    fears.push(fear);
+  }
+
+  function updateFears(dt){
+    for(let i=fears.length-1;i>=0;i--){
+      const f = fears[i];
+      f.y += f.vy*dt;
+      f.phase += dt*3;
+      
+      // Movimiento según patrón
+      if(f.pattern === 'horizontal'){
+        f.x += f.vx * dt;
+        // Rebotar en los bordes
+        if(f.x < f.w/2 || f.x > W - f.w/2){
+          f.vx *= -1;
+        }
+      } else if(f.pattern === 'sine'){
+        f.x = f.baseX + Math.sin(f.phase * f.frequency) * f.amplitude;
+      } else {
+        f.wobble = Math.sin(f.phase)*6;
+      }
+
+      // Mantener dentro de los límites
+      if(f.x < f.w/2) f.x = f.w/2;
+      if(f.x > W - f.w/2) f.x = W - f.w/2;
+
+      // colisión con jugador (elipse)
+      const fx = f.pattern === 'straight' ? f.x + f.wobble : f.x;
+      const dx = fx - player.x;
+      const dy = f.y - player.y;
+      if(Math.abs(dx) < f.w*0.55 + 14 && Math.abs(dy) < f.h*0.55 + 16){
+        lives--;
+        updateLivesUI();
+        spawnParticles(player.x, player.y, '#ff2bd6', 24);
+        shakeTime = 0.35;
+        fears.splice(i,1);
+        if(lives <= 0){
+          gameOver();
+          return;
+        }
+        continue;
+      }
+      if(f.y > H + 50) fears.splice(i,1);
+    }
+  }
+
+  function drawFears(){
+    for(const f of fears){
+      ctx.save();
+      const fx = f.pattern === 'straight' ? f.x + f.wobble : f.x;
+      ctx.translate(fx, f.y);
+
+      // Aura oscura - más intensa en niveles altos
+      const auraIntensity = 0.35 + (currentLevel - 1) * 0.1;
+      const aura = ctx.createRadialGradient(0,0,5, 0,0, f.w*1.2);
+      aura.addColorStop(0,`rgba(155,92,255,${auraIntensity})`);
+      aura.addColorStop(1,'rgba(155,92,255,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(-f.w*1.3,-f.w*1.3, f.w*2.6, f.w*2.6);
+
+      ctx.shadowColor = '#9b5cff';
+      ctx.shadowBlur = 14 + (currentLevel - 1) * 4;
+      ctx.fillStyle = '#1a0a2e';
+      ctx.strokeStyle = '#9b5cff';
+      ctx.lineWidth = 2;
+
+      // Forma de nube con varios círculos
+      ctx.beginPath();
+      ctx.arc(-f.w*0.3, 0, f.h*0.55, 0, Math.PI*2);
+      ctx.arc(0, -f.h*0.2, f.h*0.7, 0, Math.PI*2);
+      ctx.arc(f.w*0.3, 0, f.h*0.55, 0, Math.PI*2);
+      ctx.arc(0, f.h*0.25, f.h*0.5, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+
+      // "Ojos" amenazantes - más brillantes en niveles altos
+      ctx.shadowBlur = 0;
+      const eyeGlow = currentLevel >= 3 ? '#ff0066' : '#ff2bd6';
+      ctx.fillStyle = eyeGlow;
+      ctx.beginPath();
+      ctx.arc(-8, -2, 2.5, 0, Math.PI*2);
+      ctx.arc( 8, -2, 2.5, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // ---------- PARTICLES ----------
+  function spawnParticles(x,y,color,count){
+    for(let i=0;i<count;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = 60 + Math.random()*140;
+      particles.push({
+        x,y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp,
+        life: 0.6 + Math.random()*0.4,
+        age: 0,
+        color,
+        size: 1.5 + Math.random()*2.5
+      });
+    }
+  }
+
+  function updateParticles(dt){
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.age += dt;
+      if(p.age >= p.life){ particles.splice(i,1); continue; }
+      p.x += p.vx*dt;
+      p.y += p.vy*dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+    }
+  }
+
+  function drawParticles(){
+    for(const p of particles){
+      const t = 1 - p.age/p.life;
+      ctx.globalAlpha = t;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y, p.size*t, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+
+  // ---------- LEVEL SYSTEM ----------
+  function checkLevelUp(){
+    let newLevel = 1;
+    if(dreamsCollected >= LEVEL_THRESHOLDS[2]) newLevel = 3;
+    else if(dreamsCollected >= LEVEL_THRESHOLDS[1]) newLevel = 2;
+
+    if(newLevel > currentLevel){
+      currentLevel = newLevel;
+      levelEl.textContent = currentLevel;
+      showLevelUp();
+    }
+  }
+
+  function showLevelUp(){
+    levelUpEl.textContent = `¡NIVEL ${currentLevel}!`;
+    levelUpEl.classList.add('show');
+    setTimeout(() => {
+      levelUpEl.classList.remove('show');
+    }, 2000);
+  }
+
+  // ---------- UI ----------
+  function updateLivesUI(){
+    livesEl.textContent = '♥'.repeat(Math.max(lives,0)) + '♡'.repeat(Math.max(3-lives,0));
+  }
+
+  // ---------- GAME FLOW ----------
+  function resetGame(){
+    dreams = [];
+    fears = [];
+    particles = [];
+    dreamsCollected = 0;
+    lives = 3;
+    spawnTimer = 0;
+    gameTime = 0;
+    shakeTime = 0;
+    flashTime = 0;
+    currentLevel = 1;
+    dreamsEl.textContent = '0';
+    levelEl.textContent = '1';
+    updateLivesUI();
+    resetPlayer();
+    initBackground();
+  }
+
+  function startGame(){
+    resetGame();
+    startScreen.style.display = 'none';
+    gameoverScreen.style.display = 'none';
+    victoryModal.classList.remove('show');
+    state = STATE.PLAYING;
+  }
+
+  function gameOver(){
+    state = STATE.OVER;
+    gameoverScreen.style.display = 'flex';
+  }
+
+  function winGame(){
+    state = STATE.WIN;
+    try{
+      localStorage.setItem('regalo_08_completado','true');
+    }catch(e){}
+    // sparkles decorativos
+    for(let i=0;i<20;i++){
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.left = Math.random()*100 + '%';
+      s.style.top  = Math.random()*100 + '%';
+      s.style.animationDelay = (Math.random()*2) + 's';
+      victoryModal.appendChild(s);
+    }
+    victoryModal.classList.add('show');
+  }
+
+  btnStart.addEventListener('click', startGame);
+  btnRetry.addEventListener('click', startGame);
+  btnRestart.addEventListener('click', () => {
+    // limpiar sparkles
+    victoryModal.querySelectorAll('.sparkle').forEach(n=>n.remove());
+    victoryModal.classList.remove('show');
+    startGame();
+  });
+
+  // ---------- MAIN LOOP ----------
+  let lastTime = performance.now();
+  function loop(now){
+    const dt = Math.min((now - lastTime)/1000, 0.05);
+    lastTime = now;
+
+    // Fondo siempre se actualiza
+    updateBackground(dt);
+
+    if(state === STATE.PLAYING){
+      gameTime += dt;
+
+      // Spawn balanceado - más difícil según nivel
+      spawnTimer += dt;
+      const baseInterval = 1.1 - gameTime*0.015;
+      const levelBonus = (currentLevel - 1) * 0.15; // Más rápido en niveles altos
+      const spawnInterval = Math.max(0.4, baseInterval - levelBonus);
+      
+      if(spawnTimer >= spawnInterval){
+        spawnTimer = 0;
+        // Ratio de miedos aumenta con el nivel
+        const fearChance = 0.35 + (currentLevel - 1) * 0.1; // 35%, 45%, 55%
+        if(Math.random() < (1 - fearChance)) spawnDream();
+        else spawnFear();
+      }
+      
+      // Garantizar sueños suficientes
+      if(dreams.length === 0 && Math.random() < 0.03) spawnDream();
+
+      updatePlayer(dt);
+      updateDreams(dt);
+      updateFears(dt);
+      updateParticles(dt);
+    } else {
+      updateParticles(dt);
+    }
+
+    // ---- RENDER ----
+    ctx.save();
+
+    // Screen shake
+    let sx=0, sy=0;
+    if(shakeTime > 0){
+      shakeTime -= dt;
+      sx = (Math.random()-0.5)*10;
+      sy = (Math.random()-0.5)*10;
+    }
+    ctx.translate(sx,sy);
+
+    // Limpiar
+    ctx.clearRect(-20,-20, W+40, H+40);
+
+    drawBackground();
+
+    if(state === STATE.PLAYING || state === STATE.WIN || state === STATE.OVER){
+      drawDreams();
+      drawFears();
+      drawPlayer();
+      drawParticles();
+    }
+
+    // Flash dorado al recolectar
+    if(flashTime > 0){
+      flashTime -= dt;
+      ctx.fillStyle = `rgba(255,210,74,${flashTime*1.5})`;
+      ctx.fillRect(0,0,W,H);
+    }
+
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- INIT ----------
+  initBackground();
+  resetPlayer();
+  updateLivesUI();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
